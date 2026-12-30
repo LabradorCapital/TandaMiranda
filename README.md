@@ -42,6 +42,41 @@ frontend.
 
 ---
 
+### Conectar a Google Sheets (sin API propia)
+
+El sitio es estático y no puede escribir en Google Drive directamente: haría
+falta publicar una credencial. El puente es un Google Apps Script que recibe
+cada solicitud y agrega una fila a una hoja de cálculo privada. El código está
+en [`integraciones/google-sheets/Codigo.gs`](integraciones/google-sheets/Codigo.gs).
+
+1. Con la cuenta de Google donde quieras guardar las solicitudes, entra a
+   <https://script.google.com> → **Nuevo proyecto**, borra lo que haya y pega
+   el contenido de `Codigo.gs`. Guarda.
+2. Elige la función `instalar`, pulsa **Ejecutar** y autoriza. Crea la hoja
+   **Solicitudes Tanda Miranda** en tu Drive; el enlace aparece en el registro.
+3. **Implementar → Nueva implementación → Aplicación web**. Ejecutar como:
+   **Yo**. Quién tiene acceso: **Cualquier usuario** (no "Cualquier usuario con
+   cuenta de Google"). Implementa y copia la URL que termina en `/exec`.
+4. Abre esa URL en una ventana de incógnito: debe mostrar `"ok":true`.
+5. Pega la URL en `WEBHOOK_URL`, en `index.html` y en `form.html`.
+
+Notas:
+
+- "Cualquier usuario" permite **enviar** solicitudes, no leer la hoja. Compártela
+  solo con quien deba ver datos personales.
+- Si cambias el código, publica con **Administrar implementaciones → Editar →
+  Nueva versión** para conservar la misma URL.
+- No renombres la pestaña `Solicitudes` ni reordenes sus columnas.
+- El folio (`TM-AÑO-000001`) lo asigna el script. Un reintento idéntico en 10
+  minutos devuelve el mismo folio sin duplicar la fila.
+- Con Turnstile activo (§4), guarda tu Secret Key en **Configuración del
+  proyecto → Propiedades del script** como `TURNSTILE_SECRET_KEY`.
+- Con una URL de `script.google.com`, el formulario envía el JSON como
+  `text/plain` (Apps Script no responde al preflight de CORS) y solo muestra
+  éxito si recibe `{ "ok": true }`. Con cualquier otra URL nada cambia.
+
+---
+
 ## 2. Formato del payload (unificado)
 
 `index.html` y `form.html` envían **el mismo JSON**: mismas claves, mismo orden
