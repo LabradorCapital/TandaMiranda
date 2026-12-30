@@ -732,6 +732,9 @@
 // Endpoint al que se envía la solicitud. Cámbialo por la URL de tu API.
 // Debe aceptar POST con JSON y responder con CORS habilitado para este dominio.
 const WEBHOOK_URL = "https://tu-api.com/endpoint";
+// Google Apps Script no responde al preflight de CORS y siempre contesta 200:
+// se envía como text/plain y el éxito se confirma con { ok: true } en el cuerpo.
+const ES_APPS_SCRIPT = WEBHOOK_URL.indexOf("https://script.google.com/") === 0;
 
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -1089,12 +1092,15 @@ class Component extends DCLogic {
         try {
           const resp = await fetch(WEBHOOK_URL, {
             method: "POST",
-            headers: { "Content-Type": "application/json", "Accept": "application/json" },
+            headers: { "Content-Type": ES_APPS_SCRIPT ? "text/plain;charset=utf-8" : "application/json", "Accept": "application/json" },
             body: JSON.stringify(payload)
           });
           if (!resp.ok) throw new Error("HTTP " + resp.status);
           let folio = "";
-          try { const data = await resp.json(); if (data && data.folio) folio = String(data.folio); } catch (e) {}
+          let data = null;
+          try { data = await resp.json(); } catch (e) {}
+          if (ES_APPS_SCRIPT && !(data && data.ok === true)) throw new Error("La solicitud no se guardó");
+          if (data && data.folio) folio = String(data.folio);
           if (typeof window !== "undefined") { window.__captchaToken = ""; if (window.turnstile && typeof window.turnstile.reset === "function") { try { window.turnstile.reset(); } catch (e) {} } }
           envio.enCurso = false;
           this.setState({ solEnviando: false, solOk: true, solFolio: folio, solErrMsg: "" });
